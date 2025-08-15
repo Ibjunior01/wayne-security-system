@@ -1,0 +1,18 @@
+# Ignorar variáveis de ambiente
+.env
+
+# Ignorar módulos de node
+node_modules/
+
+# Ignorar arquivos de build do frontend
+front/build/
+front/dist/
+
+# Ignorar arquivos de log
+*.log
+
+# Ignorar arquivos temporários ou de configuração da IDE
+.vscode/
+.DS_Store
+npm-debug.log*
+yarn-debug.log*
