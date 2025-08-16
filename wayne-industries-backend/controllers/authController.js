@@ -1,9 +1,10 @@
 
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const pool = require('../config/db'); // Conexão com o banco
+const pool = require('../config/db');
+const accessLogController = require('./accessLogController'); // <-- Importe o controller de logs aqui
 
-// Sua função de Login 
+// Função de Login
 exports.login = async (req, res) => {
     const { email, password } = req.body;
 
@@ -12,13 +13,22 @@ exports.login = async (req, res) => {
         const user = rows[0];
 
         if (!user) {
+            // Log de tentativa de login falha (usuário não encontrado)
+            // Note: Se o email não existir, user.id não estará disponível. Você pode logar com um ID padrão ou "null".
+            // Para simplicidade, vamos registrar "0" ou um ID de usuário anônimo se não encontrar o usuário.
+            await accessLogController.createAccessLog(user ? user.id : 0, 'login_attempt', 'denied');
             return res.status(400).json({ msg: 'Credenciais inválidas' });
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
+            // Log de tentativa de login falha (senha incorreta)
+            await accessLogController.createAccessLog(user.id, 'login_attempt', 'denied');
             return res.status(400).json({ msg: 'Credenciais inválidas' });
         }
+
+        // Log de login bem-sucedido
+        await accessLogController.createAccessLog(user.id, 'login', 'granted'); // <-- Log de sucesso aqui
 
         const payload = {
             user: {
@@ -30,7 +40,7 @@ exports.login = async (req, res) => {
         jwt.sign(
             payload,
             process.env.JWT_SECRET,
-            { expiresIn: '1h' }, // Token expira em 1 hora
+            { expiresIn: '1h' },
             (err, token) => {
                 if (err) throw err;
                 res.json({ token, role: user.role });
@@ -39,21 +49,21 @@ exports.login = async (req, res) => {
 
     } catch (err) {
         console.error(err.message);
-        res.status(500).send('Erro no servidor');
+        res.status(500).send('Erro no servidor durante o login.');
     }
 };
 
-
+// Função de Registro
 exports.register = async (req, res) => {
     const { username, email, password, role } = req.body;
 
-    // 1. Validação básica (opcional, mas recomendado)
     if (!username || !email || !password || !role) {
+        // Se a validação básica falhar, podemos logar isso se quisermos,
+        // mas talvez seja muito detalhe para logs de acesso.
         return res.status(400).json({ msg: 'Por favor, preencha todos os campos.' });
     }
 
     try {
-        // 2. Verificar se o usuário já existe (por email ou username)
         const [existingUserByEmail] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
         if (existingUserByEmail.length > 0) {
             return res.status(400).json({ msg: 'Email já cadastrado.' });
@@ -64,20 +74,20 @@ exports.register = async (req, res) => {
             return res.status(400).json({ msg: 'Nome de usuário já cadastrado.' });
         }
 
-        // 3. Criptografar a senha
-        const salt = await bcrypt.genSalt(10); // Gera um "sal" para a criptografia
-        const hashedPassword = await bcrypt.hash(password, salt); // Criptografa a senha
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(password, salt);
 
-        // 4. Inserir o novo usuário no banco de dados
         const [result] = await pool.query(
             'INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, ?)',
             [username, email, hashedPassword, role]
         );
 
-        // Opcional: Gerar e retornar um token JWT para o usuário recém-registrado
+        // Log de registro bem-sucedido
+        await accessLogController.createAccessLog(result.insertId, 'register', 'granted'); // <-- Log de sucesso aqui
+
         const payload = {
             user: {
-                id: result.insertId, // ID do usuário recém-criado
+                id: result.insertId,
                 role: role
             }
         };
@@ -94,6 +104,8 @@ exports.register = async (req, res) => {
 
     } catch (err) {
         console.error('Erro ao registrar usuário:', err.message);
+        // Opcional: logar falha de registro por erro de servidor
+        // await accessLogController.createAccessLog(0, 'register_attempt', 'denied');
         res.status(500).send('Erro no servidor durante o registro.');
     }
 };
