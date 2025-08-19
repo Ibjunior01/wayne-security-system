@@ -2,7 +2,7 @@
 const ResourceModel = require('../models/resourceModel');
 
 // --- READ ---
-exports.getAllResources = async (req, res) => {
+exports.getAllResources = async (req, res) => { 
     try {
         const resources = await ResourceModel.findAll();
         res.json(resources);
@@ -27,17 +27,11 @@ exports.getResourceById = async (req, res) => {
 
 // --- CREATE ---
 exports.createResource = async (req, res) => {
-    const { name, type, location, status } = req.body;
-    if (!name || !type) {
-        return res.status(400).json({ msg: 'Nome e tipo do recurso são obrigatórios.' });
-    }
-    // Exemplo de autorização: apenas managers ou security_admins podem criar recursos
-    if (req.user.role !== 'manager' && req.user.role !== 'security_admin') {
-        return res.status(403).json({ msg: 'Acesso negado. Apenas gerentes ou administradores de segurança podem criar recursos.' });
-    }
+    // A VALIDAÇÃO JÁ É FEITA PELO MIDDLEWARE 'validateCreateResource'
+    const { name, type, location, is_available } = req.body;
 
     try {
-        const newResourceId = await ResourceModel.create(name, type, location, status);
+        const newResourceId = await ResourceModel.create(name, type, location, is_available);
         res.status(201).json({ msg: 'Recurso criado com sucesso!', resourceId: newResourceId });
     } catch (err) {
         console.error(err.message);
@@ -47,16 +41,12 @@ exports.createResource = async (req, res) => {
 
 // --- UPDATE ---
 exports.updateResource = async (req, res) => {
-    const { name, type, location, status } = req.body;
+    // A VALIDAÇÃO JÁ É FEITA PELO MIDDLEWARE 'validateUpdateResource'
+    const { name, type, location, is_available } = req.body;
     const resourceIdToUpdate = req.params.id;
 
-    // Exemplo de autorização: apenas managers ou security_admins podem atualizar recursos
-    if (req.user.role !== 'manager' && req.user.role !== 'security_admin') {
-        return res.status(403).json({ msg: 'Acesso negado. Apenas gerentes ou administradores de segurança podem atualizar recursos.' });
-    }
-
     try {
-        const affectedRows = await ResourceModel.update(resourceIdToUpdate, name, type, location, status);
+        const affectedRows = await ResourceModel.update(resourceIdToUpdate, name, type, location, is_available);
         if (affectedRows === 0) {
             return res.status(404).json({ msg: 'Recurso não encontrado ou nenhum dado para atualizar.' });
         }
@@ -70,11 +60,6 @@ exports.updateResource = async (req, res) => {
 // --- DELETE ---
 exports.deleteResource = async (req, res) => {
     const resourceIdToDelete = req.params.id;
-    // Exemplo de autorização: apenas security_admins podem deletar recursos
-    if (req.user.role !== 'security_admin') {
-        return res.status(403).json({ msg: 'Acesso negado. Apenas administradores de segurança podem deletar recursos.' });
-    }
-
     try {
         const affectedRows = await ResourceModel.delete(resourceIdToDelete);
         if (affectedRows === 0) {

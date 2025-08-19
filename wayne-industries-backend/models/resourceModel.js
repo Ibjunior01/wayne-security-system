@@ -1,7 +1,7 @@
 
 const pool = require('../config/db');
 
-class ResourceModel {
+class Resource {
     static async findAll() {
         const [rows] = await pool.query('SELECT * FROM resources');
         return rows;
@@ -12,18 +12,20 @@ class ResourceModel {
         return rows[0];
     }
 
-    static async create(name, type, location, status) {
+    // Ajustado para 'is_available'
+    static async create(name, type, location, is_available) {
         const [result] = await pool.query(
-            'INSERT INTO resources (name, type, location, status) VALUES (?, ?, ?, ?)',
-            [name, type, location, status]
+            'INSERT INTO resources (name, type, location, is_available) VALUES (?, ?, ?, ?)',
+            [name, type, location, is_available]
         );
         return result.insertId;
     }
 
-    static async update(id, name, type, location, status) {
+    // Ajustado para 'is_available'
+    static async update(id, name, type, location, is_available) {
         const [result] = await pool.query(
-            'UPDATE resources SET name = ?, type = ?, location = ?, status = ? WHERE id = ?',
-            [name, type, location, status, id]
+            'UPDATE resources SET name = ?, type = ?, location = ?, is_available = ? WHERE id = ?',
+            [name, type, location, is_available, id]
         );
         return result.affectedRows;
     }
@@ -34,4 +36,4 @@ class ResourceModel {
     }
 }
 
-module.exports = ResourceModel;
+module.exports = Resource;

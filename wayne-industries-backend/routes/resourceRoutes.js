@@ -1,23 +1,28 @@
 
 const express = require('express');
 const resourceController = require('../controllers/resourceController');
-const authMiddleware = require('../middleware/authMiddleware');
+
+const { auth, authorizeRoles } = require('../middleware/authMiddleware');
+// Importar as regras de validação
+const { validateCreateResource, validateUpdateResource } = require('../middleware/validation/resourceValidation'); 
+
 const router = express.Router();
 
-// Todas as rotas de recurso exigem autenticação
-router.use(authMiddleware);
+// READ - Obter todos os recursos
+router.get('/', auth, authorizeRoles(['manager', 'security_admin']), resourceController.getAllResources);
 
-// READ
-router.get('/', resourceController.getAllResources);
-router.get('/:id', resourceController.getResourceById);
+// READ - Obter recurso por ID
+router.get('/:id', auth, authorizeRoles(['manager', 'security_admin']), resourceController.getResourceById);
 
-// CREATE
-router.post('/', resourceController.createResource);
+// CREATE - Criar um novo recurso
+// Adicionar o middleware de validação antes do controlador
+router.post('/', auth, authorizeRoles(['security_admin']), validateCreateResource, resourceController.createResource); 
 
-// UPDATE
-router.put('/:id', resourceController.updateResource);
+// UPDATE - Atualizar um recurso
+// Adicionar o middleware de validação antes do controlador
+router.put('/:id', auth, authorizeRoles(['security_admin']), validateUpdateResource, resourceController.updateResource); 
 
-// DELETE
-router.delete('/:id', resourceController.deleteResource);
+// DELETE - Deletar um recurso
+router.delete('/:id', auth, authorizeRoles(['security_admin']), resourceController.deleteResource);
 
 module.exports = router;

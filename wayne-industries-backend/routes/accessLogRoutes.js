@@ -1,18 +1,18 @@
-
+// backend/routes/accessLogRoutes.js
 const express = require('express');
-const accessLogController = require('../controllers/accessLogController');
-const authMiddleware = require('../middleware/authMiddleware');
+const accessLogController = require('../controllers/accessLogController'); // Ensure this path is correct
+
+// THIS LINE IS CRUCIAL: Destructure 'auth' and 'authorizeRoles'
+const { auth, authorizeRoles } = require('../middleware/authMiddleware');
+
 const router = express.Router();
 
-// As rotas de log de acesso são protegidas e geralmente apenas para leitura por admins
-router.use(authMiddleware);
+// Assuming accessLogController has a method like 'getAllAccessLogs'
+// and that only 'security_admin' should view logs.
+router.get('/', auth, authorizeRoles(['security_admin']), accessLogController.getAllAccessLogs);
 
-// READ (apenas para admins)
-router.get('/', accessLogController.getAllAccessLogs);
-router.get('/:id', accessLogController.getAccessLogById);
-
-// Note: A criação de logs de acesso (createAccessLog) é geralmente feita internamente por outros controllers
-// (ex: na função de login ou quando um usuário tenta acessar uma área restrita), e não por uma rota CRUD direta para o frontend.
-// Se você precisar de uma API para registrar logs de acesso de um sistema externo, poderia adicioná-la aqui.
+// If you have a specific route using 'router.use()'
+// Example: router.use(auth); // This would apply auth to all subsequent routes if used without a path
+// Make sure whatever is passed to router.use() is indeed a function.
 
 module.exports = router;

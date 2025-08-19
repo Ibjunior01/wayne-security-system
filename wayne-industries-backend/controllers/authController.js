@@ -2,10 +2,11 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
-const accessLogController = require('./accessLogController'); // <-- Importe o controller de logs aqui
+const accessLogController = require('./accessLogController'); 
 
 // Função de Login
 exports.login = async (req, res) => {
+    
     const { email, password } = req.body;
 
     try {
@@ -13,23 +14,20 @@ exports.login = async (req, res) => {
         const user = rows[0];
 
         if (!user) {
-            // Log de tentativa de login falha (usuário não encontrado)
-            // Note: Se o email não existir, user.id não estará disponível. Você pode logar com um ID padrão ou "null".
-            // Para simplicidade, vamos registrar "0" ou um ID de usuário anônimo se não encontrar o usuário.
+           
             await accessLogController.createAccessLog(user ? user.id : 0, 'login_attempt', 'denied');
             return res.status(400).json({ msg: 'Credenciais inválidas' });
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
-            // Log de tentativa de login falha (senha incorreta)
+            
             await accessLogController.createAccessLog(user.id, 'login_attempt', 'denied');
             return res.status(400).json({ msg: 'Credenciais inválidas' });
         }
 
         // Log de login bem-sucedido
-        await accessLogController.createAccessLog(user.id, 'login', 'granted'); // <-- Log de sucesso aqui
-
+        await accessLogController.createAccessLog(user.id, 'login', 'granted'); 
         const payload = {
             user: {
                 id: user.id,
@@ -55,13 +53,10 @@ exports.login = async (req, res) => {
 
 // Função de Registro
 exports.register = async (req, res) => {
+    
     const { username, email, password, role } = req.body;
 
-    if (!username || !email || !password || !role) {
-        // Se a validação básica falhar, podemos logar isso se quisermos,
-        // mas talvez seja muito detalhe para logs de acesso.
-        return res.status(400).json({ msg: 'Por favor, preencha todos os campos.' });
-    }
+    
 
     try {
         const [existingUserByEmail] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);

@@ -7,9 +7,9 @@ const app = express();
 // Importar rotas
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
-const resourceRoutes = require('./routes/resourceRoutes');
+const resourceRoutes = require('./routes/resourceRoutes'); // Importação correta
 const accessLogRoutes = require('./routes/accessLogRoutes');
-const dashboardRoutes = require('./routes/dashboardRoutes'); // <-- Adicione esta linha
+const dashboardRoutes = require('./routes/dashboardRoutes');
 
 // Middlewares
 app.use(express.json());
@@ -18,9 +18,9 @@ app.use(cors());
 // Rotas da API
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
-app.use('/api/resources', resourceRoutes);
+app.use('/api/resources', resourceRoutes); // Uso correto
 app.use('/api/access-logs', accessLogRoutes);
-app.use('/api/dashboard', dashboardRoutes); // <-- Adicione esta linha para as rotas do dashboard
+app.use('/api/dashboard', dashboardRoutes);
 
 // Rota de teste
 app.get('/', (req, res) => {

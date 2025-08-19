@@ -1,23 +1,28 @@
 
 const express = require('express');
 const userController = require('../controllers/userController');
-const authMiddleware = require('../middleware/authMiddleware'); // Middleware de autenticação
+const { auth, authorizeRoles } = require('../middleware/authMiddleware');
+// Importar as regras de validação de userAuthValidation.js
+const { validateRegister, validateUserUpdate } = require('../middleware/validation/userAuthValidation'); 
+
 const router = express.Router();
 
-// Rotas protegidas por autenticação
-router.use(authMiddleware); // Todas as rotas abaixo usarão este middleware
+// Rotas de Usuário - Apenas para security_admin (exemplo)
 
-// READ
-router.get('/', userController.getAllUsers); // Listar todos os usuários (geralmente apenas para admins)
-router.get('/:id', userController.getUserById); // Obter usuário por ID
+// CREATE - Criar um novo usuário (geralmente por um admin)
+// Usamos validateRegister aqui, pois a criação por admin é semelhante ao registro inicial
+router.post('/', auth, authorizeRoles(['security_admin']), validateRegister, userController.createUser); 
 
-// CREATE (se for uma rota para admins criarem, o register em authRoutes é para o self-signup)
-router.post('/', userController.createUser);
+// READ - Obter todos os usuários
+router.get('/', auth, authorizeRoles(['manager', 'security_admin']), userController.getAllUsers);
 
-// UPDATE
-router.put('/:id', userController.updateUser);
+// READ - Obter usuário por ID
+router.get('/:id', auth, authorizeRoles(['manager', 'security_admin']), userController.getUserById);
 
-// DELETE
-router.delete('/:id', userController.deleteUser);
+// UPDATE - Atualizar um usuário
+router.put('/:id', auth, authorizeRoles(['security_admin']), validateUserUpdate, userController.updateUser); 
+
+// DELETE - Deletar um usuário
+router.delete('/:id', auth, authorizeRoles(['security_admin']), userController.deleteUser);
 
 module.exports = router;
